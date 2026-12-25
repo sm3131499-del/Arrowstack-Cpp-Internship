@@ -1,192 +1,154 @@
 #include <iostream>
-#include <stdexcept>
+#include <fstream>
+#include <sstream>
 #include <string>
+#include <unordered_map>
+#include <vector>
+#include <regex>
+#include <algorithm>
+#include <cctype>
+
 using namespace std;
 
-// Custom Vector
-template <typename T>
-class CustomVector {
-    T* data;
-    int capacity, length;
+class TextIndexer {
+    vector<string> lines;
+    unordered_map<string, vector<int>> index;
 
-public:
-    CustomVector() : capacity(2), length(0) {
-        data = new T[capacity];
-    }
-
-    CustomVector(const CustomVector&) = delete;
-    CustomVector& operator=(const CustomVector&) = delete;
-
-    ~CustomVector() {
-        delete[] data;
-    }
-
-    void push_back(T value) {
-        if (length == capacity) {
-            int newCapacity = capacity * 2;
-            T* temp = new T[newCapacity];
-
-            for (int i = 0; i < length; i++)
-                temp[i] = data[i];
-
-            delete[] data;
-            data = temp;
-            capacity = newCapacity;
+    string normalize(string word) {
+        string result;
+        for (unsigned char c : word) {
+            if (isalnum(c))
+                result += static_cast<char>(tolower(c));
         }
-        data[length++] = value;
-    }
-
-    T& ref(int index) {
-        if (index < 0 || index >= length)
-            throw out_of_range("Invalid index");
-        return data[index];
-    }
-
-    T at(int index) {
-        return ref(index);
-    }
-
-    int size() const {
-        return length;
-    }
-};
-
-// Custom Binary Search Tree
-template <typename T>
-class CustomTree {
-    struct Node {
-        T value;
-        Node* left;
-        Node* right;
-
-        Node(T v) : value(v), left(nullptr), right(nullptr) {}
-    };
-
-    Node* root = nullptr;
-
-    Node* insert(Node* node, T value) {
-        if (!node) return new Node(value);
-
-        if (value < node->value)
-            node->left = insert(node->left, value);
-        else if (value > node->value)
-            node->right = insert(node->right, value);
-
-        return node;
-    }
-
-    bool search(Node* node, T value) {
-        if (!node) return false;
-        if (node->value == value) return true;
-
-        return value < node->value
-            ? search(node->left, value)
-            : search(node->right, value);
-    }
-
-    void inorder(Node* node) {
-        if (!node) return;
-        inorder(node->left);
-        cout << node->value << " ";
-        inorder(node->right);
-    }
-
-    void clear(Node* node) {
-        if (!node) return;
-        clear(node->left);
-        clear(node->right);
-        delete node;
+        return result;
     }
 
 public:
-    CustomTree() = default;
-    CustomTree(const CustomTree&) = delete;
-    CustomTree& operator=(const CustomTree&) = delete;
+    bool loadFile(const string& filename) {
+        ifstream file(filename);
 
-    ~CustomTree() {
-        clear(root);
-    }
+        if (!file.is_open()) {
+            cout << "Error: Cannot open file.\n";
+            return false;
+        }
 
-    void add(T value) {
-        root = insert(root, value);
-    }
+        lines.clear();
+        index.clear();
 
-    bool contains(T value) {
-        return search(root, value);
-    }
+        string line;
+        while (getline(file, line)) {
+            lines.push_back(line);
+            int lineNumber = static_cast<int>(lines.size());
 
-    void display() {
-        inorder(root);
-    }
-};
+            istringstream stream(line);
+            string word;
 
-// Custom Map
-template <typename K, typename V>
-class CustomMap {
-    struct Entry {
-        K key;
-        V value;
-    };
+            while (stream >> word) {
+                word = normalize(word);
+                if (word.empty()) continue;
 
-    CustomVector<Entry> entries;
-
-public:
-    void put(K key, V value) {
-        for (int i = 0; i < entries.size(); i++) {
-            if (entries.ref(i).key == key) {
-                entries.ref(i).value = value;
-                return;
+                auto& positions = index[word];
+                if (positions.empty() ||
+                    positions.back() != lineNumber) {
+                    positions.push_back(lineNumber);
+                }
             }
         }
-        entries.push_back({key, value});
+
+        if (file.bad()) {
+            cout << "Error: File reading failed.\n";
+            lines.clear();
+            index.clear();
+            return false;
+        }
+
+        cout << "File loaded successfully.\n";
+        cout << "Total lines: " << lines.size() << "\n";
+        cout << "Unique words: " << index.size() << "\n";
+        return true;
     }
 
-    bool get(K key, V& result) {
-        for (int i = 0; i < entries.size(); i++) {
-            if (entries.ref(i).key == key) {
-                result = entries.ref(i).value;
-                return true;
-            }
+    void searchWord(const string& query) {
+        string word = normalize(query);
+        auto it = index.find(word);
+
+        if (it == index.end()) {
+            cout << "No match found.\n";
+            return;
         }
-        return false;
+
+        cout << "Found on lines:\n";
+        for (int number : it->second) {
+            cout << number << ": "
+                 << lines[number - 1] << "\n";
+        }
+    }
+
+    void searchRegex(const string& pattern) {
+        try {
+            regex expression(pattern);
+            bool found = false;
+
+            for (size_t i = 0; i < lines.size(); i++) {
+                if (regex_search(lines[i], expression)) {
+                    cout << i + 1 << ": " << lines[i] << "\n";
+                    found = true;
+                }
+            }
+
+            if (!found)
+                cout << "No match found.\n";
+        } catch (const regex_error&) {
+            cout << "Error: Invalid regex pattern.\n";
+        }
     }
 };
 
 int main() {
-    CustomVector<int> numbers;
-    numbers.push_back(10);
-    numbers.push_back(20);
-    numbers.push_back(30);
+    TextIndexer indexer;
+    string filename, query;
+    int choice;
 
-    cout << "Vector: ";
-    for (int i = 0; i < numbers.size(); i++)
-        cout << numbers.at(i) << " ";
-    cout << "\n";
+    cout << "Enter text file name: ";
+    getline(cin, filename);
 
-    CustomMap<int, string> students;
-    students.put(101, "Aman");
-    students.put(102, "Ravi");
+    if (!indexer.loadFile(filename))
+        return 1;
 
-    string name;
-    if (students.get(101, name))
-        cout << "Map: " << name << "\n";
+    while (true) {
+        cout << "\n--- Text Search Utility ---\n";
+        cout << "1. Word Search\n";
+        cout << "2. Regex Search\n";
+        cout << "3. Exit\n";
+        cout << "Enter choice: ";
 
-    students.put(101, "Shashank");
-    if (students.get(101, name))
-        cout << "Updated Map: " << name << "\n";
+        string input;
+        if (!getline(cin, input)) break;
 
-    CustomTree<int> tree;
-    tree.add(50);
-    tree.add(30);
-    tree.add(70);
+        try {
+            size_t pos;
+            choice = stoi(input, &pos);
+            if (pos != input.size()) throw invalid_argument("choice");
+        } catch (const exception&) {
+            cout << "Invalid choice.\n";
+            continue;
+        }
 
-    cout << "Tree inorder: ";
-    tree.display();
-    cout << "\n";
+        if (choice == 3) break;
 
-    cout << "Search 30: "
-         << (tree.contains(30) ? "Found" : "Not found")
-         << "\n";
+        if (choice == 1) {
+            cout << "Enter word: ";
+            getline(cin, query);
+            indexer.searchWord(query);
+        } else if (choice == 2) {
+            cout << "Enter regex pattern: ";
+            getline(cin, query);
+            indexer.searchRegex(query);
+        } else {
+            cout << "Invalid choice.\n";
+        }
+    }
 
+    cout << "Program exited.\n";
     return 0;
 }
