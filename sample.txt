@@ -1,0 +1,3 @@
+C++ programming is fun.
+Text indexing helps search text.
+C++ programming is powerful.
