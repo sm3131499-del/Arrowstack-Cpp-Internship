@@ -1,40 +1,44 @@
-# Task 2: Fast Text Indexing & Regex Search Utility
+# Task 1: Custom Generic Standard Template Library
 
-## Project Description
-A C++ command-line application that loads a text file and provides fast word searching and regular expression searching.
+A C++17 project implementing three generic data structures using templates, without std::vector or std::map.
 
 ## Features
-- Loads text files.
-- Counts total lines.
-- Counts unique words.
-- Searches words using an indexed data structure.
-- Supports Regex-based searching.
-- Displays matching line numbers.
-- Provides a simple menu-driven interface.
 
-## Technologies Used
-- C++
-- STL (Standard Template Library)
-- File Handling
-- Regular Expressions (`regex`)
+- CustomVector: dynamic array, automatic capacity growth, indexed access and bounds checking.
+- CustomMap: key-value storage, lookup and updating existing keys.
+- CustomTree: binary search tree with insertion, search and inorder traversal.
 
-## How to Compile
-```bash
-g++ main.cpp -std=c++17 -o task2.exe
-```
+## Requirements
 
-## How to Run
-```bash
-./task2.exe
-```
+- C++17 compiler (g++)
 
-## Testing
-- Successfully loaded `sample.txt`.
-- Total lines: 3.
-- Unique words: 9.
-- Word search tested with `text`.
-- Regex search tested with `programming`.
-- Both searches returned the expected results.
+## Compile and Run
 
-## Author
-Ayush Mishra
+g++ main.cpp -std=c++17 -o task1.exe
+
+On Windows PowerShell:
+
+.\task1.exe
+
+## Expected Output
+
+Vector: 10 20 30
+Map: Aman
+Updated Map: Shashank
+Tree inorder: 30 50 70
+Search 30: Found
+
+## Complexity
+
+- Vector append: amortized O(1)
+- Vector indexed access: O(1)
+- Map lookup and update: O(n)
+- Tree insertion and search: O(h), where h is the tree height.
+
+## Limitations
+
+The map uses linear search. The binary search tree is not self-balancing. These are educational implementations, not full replacements for the C++ standard library.
+
+## Validation
+
+Compiled with C++17 and manually verified vector growth, map lookup and update, tree traversal and search using the sample program.
